@@ -1,0 +1,6 @@
+{
+  "name": "Smart-Medication",
+  "description": "Privacy-first medication adherence, federated ADR screening, doctor booking, hospital analytics, and emergency ICU bed availability portal.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

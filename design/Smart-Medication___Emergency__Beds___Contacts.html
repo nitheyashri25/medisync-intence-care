@@ -1,0 +1,451 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart-Medication — Emergency &amp; Bed Availability</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f345aaf2d7c9d8e3===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#005C55',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F766E',
+        'light-on-primary-container': '#A3FAEF',
+        'light-secondary': '#466460',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C5E6E1',
+        'light-on-secondary-container': '#4A6864',
+        'light-tertiary': '#7F4025',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#9C573A',
+        'light-on-tertiary-container': '#FFE5DB',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#F7FAF8',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEFED',
+        'light-surface-container-high': '#E5E9E7',
+        'light-surface-container-highest': '#E0E3E1',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#D9E5E2',
+        'light-on-surface-variant': '#3E4947',
+        'light-outline': '#6E7977',
+        'light-outline-variant': '#BDC9C6',
+        'light-inverse-surface': '#2D3130',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#80D5CB',
+        'dark-primary': '#80D5CB',
+        'dark-on-primary': '#003733',
+        'dark-primary-container': '#0F766E',
+        'dark-on-primary-container': '#A3FAEF',
+        'dark-secondary': '#ACCDC8',
+        'dark-on-secondary': '#173532',
+        'dark-secondary-container': '#304E4B',
+        'dark-on-secondary-container': '#9EBFBA',
+        'dark-tertiary': '#FFB598',
+        'dark-on-tertiary': '#552007',
+        'dark-tertiary-container': '#9C573A',
+        'dark-on-tertiary-container': '#FFE5DB',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E1',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#262B2A',
+        'dark-surface-container-highest': '#313635',
+        'dark-on-surface': '#E0E3E1',
+        'dark-surface-variant': '#3E4947',
+        'dark-on-surface-variant': '#BDC9C6',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3E4947',
+        'dark-inverse-surface': '#E0E3E1',
+        'dark-inverse-on-surface': '#2D3130',
+        'dark-inverse-primary': '#006A63',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-screen flex flex-col lg:flex-row bg-light-surface">
+
+    <!-- Persistent Navigation Sidebar -->
+    <aside class="w-full lg:w-72 shrink-0 min-h-0 lg:min-h-screen bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant p-6 flex flex-col justify-between gap-8">
+      <div class="flex flex-col gap-6">
+        <!-- Brand Mark -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">medication</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Smart-Medication</span>
+            <span data-design-text-token="label-sm" class="text-label-sm text-light-on-surface-variant">Federated Care Portal</span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Main navigation" class="flex flex-row lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <a href="#overview" class="shrink-0 flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Overview</span>
+          </a>
+          <a href="#medicines" class="shrink-0 flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">medication</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Medicines</span>
+          </a>
+          <a href="#doctors" class="shrink-0 flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Doctors</span>
+          </a>
+          <a href="#emergency" class="shrink-0 flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">local_hospital</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Emergency</span>
+          </a>
+          <a href="#federated" class="shrink-0 flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">hub</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Federated AI</span>
+          </a>
+          <a href="#contacts" class="shrink-0 flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Contacts</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Patient Context -->
+      <div class="hidden lg:flex items-center gap-3 p-3.5 rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+        <div class="w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+          <span data-design-text-token="label-lg" class="text-label-lg">AS</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span data-design-text-token="label-lg" class="text-label-lg text-light-on-surface">Ananya Sharma</span>
+          <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Patient · Node #104</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header Bar -->
+      <header class="bg-light-surface border-b border-light-outline-variant px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Emergency &amp; bed availability</h1>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield_lock</span>
+              <span data-design-text-token="label-md" class="text-label-md">Local data private · FL Round #14</span>
+            </span>
+          </div>
+          <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Dec 7, 2026 · Live ICU capacity, ambulance tracking, and trusted contact SMS dispatch</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">medication</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Add medicine</span>
+          </button>
+
+          <!-- COMPONENT: button-destructive -->
+          <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-light-error text-light-on-error hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-error transition-opacity duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">emergency_share</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Send emergency alert</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-6 lg:p-8 max-w-6xl w-full mx-auto flex flex-col gap-6">
+
+        <!-- Emergency Location Banner -->
+        <!-- COMPONENT: alert-info -->
+        <div role="alert" data-component-id="alert-info" data-component-type="alert" data-component-variant="info" class="flex items-center justify-between gap-3 p-4 rounded-md bg-light-secondary-container text-light-on-secondary-container border border-light-outline-variant">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">info</span>
+            <span data-design-text-token="body-md" class="text-body-md">Emergency GPS sharing is ready. Triggering an alert sends live coordinates and SMS via Fast2SMS to Rohan Sharma and St. Jude General.</span>
+          </div>
+          <button type="button" aria-label="Dismiss alert" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-light-surface-variant transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Glanceable Emergency Metrics -->
+        <section aria-label="Emergency readiness metrics" class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          <article class="h-full p-6 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Nearest open ICU</span>
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">local_hospital</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-light-on-surface tabular-nums">14 beds</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant tabular-nums">2.4 km away</span>
+            </div>
+            <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant text-balance">St. Jude General · Updated 4 minutes ago.</p>
+          </article>
+
+          <article class="h-full p-6 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Ambulance dispatch</span>
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">ambulance</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-light-on-surface tabular-nums">6 min</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Unit #4 · ALS</span>
+            </div>
+            <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant text-balance">Live GPS telemetry active on standby.</p>
+          </article>
+
+          <article class="h-full p-6 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Trusted contact</span>
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">sms</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-light-on-surface">Verified</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Rohan Sharma</span>
+            </div>
+            <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant text-balance">Fast2SMS primary alert route configured.</p>
+          </article>
+        </section>
+
+        <!-- 2-Column Emergency Split -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Left Column: Hospital Bed Availability Table -->
+          <section aria-label="Hospital bed availability" class="lg:col-span-7 flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-4">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Hospital bed availability</h2>
+              <span data-design-text-token="label-md" class="shrink-0 text-label-md text-light-on-surface-variant tabular-nums">3 nearby hospitals</span>
+            </div>
+
+            <div class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
+                    <th scope="col" class="px-5 py-3.5 text-label-md text-light-on-surface-variant">Hospital</th>
+                    <th scope="col" class="px-5 py-3.5 text-label-md text-light-on-surface-variant">ICU</th>
+                    <th scope="col" class="px-5 py-3.5 text-label-md text-light-on-surface-variant">General</th>
+                    <th scope="col" class="px-5 py-3.5 text-label-md text-light-on-surface-variant">Distance</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-light-outline-variant">
+                  <tr>
+                    <td class="px-5 py-4">
+                      <div class="flex flex-col">
+                        <span data-design-text-token="title-md" class="text-title-md text-light-on-surface">St. Jude General</span>
+                        <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Cardiac &amp; Trauma · Hub #02</span>
+                      </div>
+                    </td>
+                    <td class="px-5 py-4">
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-success text-on-success">
+                        <span data-design-text-token="label-md" class="text-label-md tabular-nums">14 open</span>
+                      </span>
+                    </td>
+                    <td class="px-5 py-4 text-body-md text-light-on-surface tabular-nums">32 open</td>
+                    <td class="px-5 py-4 font-mono text-mono-md text-light-on-surface-variant tabular-nums">2.4 km</td>
+                  </tr>
+
+                  <tr>
+                    <td class="px-5 py-4">
+                      <div class="flex flex-col">
+                        <span data-design-text-token="title-md" class="text-title-md text-light-on-surface">City Care Center</span>
+                        <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Emergency &amp; Stroke</span>
+                      </div>
+                    </td>
+                    <td class="px-5 py-4">
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                        <span data-design-text-token="label-md" class="text-label-md tabular-nums">6 open</span>
+                      </span>
+                    </td>
+                    <td class="px-5 py-4 text-body-md text-light-on-surface tabular-nums">18 open</td>
+                    <td class="px-5 py-4 font-mono text-mono-md text-light-on-surface-variant tabular-nums">4.1 km</td>
+                  </tr>
+
+                  <tr>
+                    <td class="px-5 py-4">
+                      <div class="flex flex-col">
+                        <span data-design-text-token="title-md" class="text-title-md text-light-on-surface">Mercy Regional Clinic</span>
+                        <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">General &amp; Pediatrics</span>
+                      </div>
+                    </td>
+                    <td class="px-5 py-4">
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                        <span data-design-text-token="label-md" class="text-label-md tabular-nums">9 open</span>
+                      </span>
+                    </td>
+                    <td class="px-5 py-4 text-body-md text-light-on-surface tabular-nums">24 open</td>
+                    <td class="px-5 py-4 font-mono text-mono-md text-light-on-surface-variant tabular-nums">6.8 km</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Right Column: Ambulance Tracker & Trusted Contacts -->
+          <section aria-label="Ambulance tracking and trusted contacts" class="lg:col-span-5 flex flex-col gap-6">
+
+            <!-- Ambulance Unit Tracker Card -->
+            <!-- COMPONENT: card-action -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full p-6 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_8px_24px_-4px_rgba(0,32,29,0.08)] flex flex-col gap-4">
+              <header class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 data-design-text-token="title-lg" class="text-title-lg text-light-on-surface">Ambulance Unit #4</h3>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">St. Jude Dispatch · Advanced Life Support</p>
+                </div>
+                <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                  <span data-design-text-token="label-md" class="text-label-md tabular-nums">6 min ETA</span>
+                </span>
+              </header>
+              <div class="flex flex-col gap-3">
+                <div class="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
+                  <div class="w-3/4 h-full rounded-full bg-light-primary"></div>
+                </div>
+                <div class="p-4 rounded-md bg-light-surface-container-low flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Current sector</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface">Oak Ave &amp; 14th St</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Location sharing</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary">Encrypted GPS ready</span>
+                  </div>
+                </div>
+              </div>
+              <footer class="pt-3 flex flex-wrap items-center gap-3 border-t border-light-outline-variant">
+                <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" class="text-label-lg">Share live location</span>
+                </button>
+                <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded text-light-primary hover:bg-light-surface-variant transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" class="text-label-lg">Call dispatch</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- Trusted Contacts Card -->
+            <article class="w-full p-6 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-4">
+              <header class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 data-design-text-token="title-lg" class="text-title-lg text-light-on-surface">Trusted alert contacts</h3>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Emergency SOS &amp; missed-dose SMS (+30 min)</p>
+                </div>
+                <span class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full bg-success text-on-success">
+                  <span data-design-text-token="label-md" class="text-label-md">Fast2SMS ready</span>
+                </span>
+              </header>
+              <div class="divide-y divide-light-outline-variant">
+                <div class="py-2.5 flex items-center justify-between gap-3">
+                  <div class="flex flex-col">
+                    <span data-design-text-token="title-md" class="text-title-md text-light-on-surface">Rohan Sharma</span>
+                    <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Primary · Spouse</span>
+                  </div>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">+1 (555) 234-8910</span>
+                </div>
+                <div class="pt-2.5 flex items-center justify-between gap-3">
+                  <div class="flex flex-col">
+                    <span data-design-text-token="title-md" class="text-title-md text-light-on-surface">Meera Sharma</span>
+                    <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant">Secondary · Sister</span>
+                  </div>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">+1 (555) 812-4409</span>
+                </div>
+              </div>
+              <footer class="pt-3 flex flex-wrap items-center gap-3 border-t border-light-outline-variant">
+                <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded bg-light-secondary-container text-light-on-secondary-container hover:bg-light-surface-variant transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" class="text-label-lg">Send test SMS</span>
+                </button>
+                <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded text-light-primary hover:bg-light-surface-variant transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" class="text-label-lg">Add contact</span>
+                </button>
+              </footer>
+            </article>
+
+          </section>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
