@@ -1,66 +1,92 @@
 import React from 'react';
-import { NavSection, UserRole } from '../types';
-import { ROLE_PROFILES } from '../data/initialData';
+import { AuthenticatedUser, NavSection, UserRole } from '../types';
+
+interface NavItemConfig {
+  id: Exclude<NavSection, 'auth'>;
+  label: string;
+  shortLabel: string;
+  icon: string;
+}
+
+const ROLE_NAV_ITEMS: Record<UserRole, NavItemConfig[]> = {
+  Patient: [
+    { id: 'overview', label: 'Care Overview', shortLabel: 'Overview', icon: 'dashboard' },
+    { id: 'medicines', label: 'Medicines & ADR', shortLabel: 'Meds', icon: 'medication' },
+    { id: 'doctors', label: 'Book Doctor', shortLabel: 'Doctors', icon: 'calendar_month' },
+    { id: 'emergency', label: 'Emergency & SOS', shortLabel: 'SOS', icon: 'local_hospital' },
+    { id: 'contacts', label: 'Trusted Contacts', shortLabel: 'Contacts', icon: 'group' },
+  ],
+  Doctor: [
+    { id: 'doc_queue', label: 'Clinical Queue', shortLabel: 'Queue', icon: 'stethoscope' },
+    { id: 'doc_adr', label: 'ADR Reviews', shortLabel: 'ADR', icon: 'clinical_notes' },
+    { id: 'doc_rx', label: 'Rx Orders', shortLabel: 'Orders', icon: 'prescriptions' },
+    { id: 'doc_emergency', label: 'ICU Triage', shortLabel: 'ICU', icon: 'local_hospital' },
+  ],
+  Hospital: [
+    { id: 'hosp_uploads', label: 'Dataset Upload', shortLabel: 'Upload', icon: 'upload_file' },
+    { id: 'hosp_wards', label: 'Ward & ICU Beds', shortLabel: 'Wards', icon: 'bed' },
+    { id: 'hosp_dispatch', label: 'Fleet Dispatch', shortLabel: 'Fleet', icon: 'ambulance' },
+  ],
+  Admin: [
+    { id: 'admin_governance', label: 'Governance', shortLabel: 'System', icon: 'hub' },
+    { id: 'admin_directory', label: 'Role Directory', shortLabel: 'Roles', icon: 'admin_panel_settings' },
+    { id: 'admin_audit', label: 'Security Audit', shortLabel: 'Audit', icon: 'policy' },
+  ],
+};
 
 interface AppShellProps {
   activeSection: NavSection;
   onNavigate: (section: NavSection) => void;
-  activeRole: UserRole;
-  customUserName?: string;
-  customNodeLabel?: string;
+  user: AuthenticatedUser;
   pageTitle: string;
   mobileTitle: string;
   pageSubtitle: string;
   flBadgeText: string;
-  onOpenAddMedicine: () => void;
-  onOpenEmergencyModal: () => void;
-  onOpenAuthPortal: () => void;
+  onOpenAddMedicine?: () => void;
+  onOpenEmergencyModal?: () => void;
+  onSignOut: () => void;
   children: React.ReactNode;
 }
-
-const NAV_ITEMS: { id: Exclude<NavSection, 'auth'>; label: string; shortLabel: string; icon: string }[] = [
-  { id: 'overview', label: 'Overview', shortLabel: 'Overview', icon: 'dashboard' },
-  { id: 'medicines', label: 'Medicines', shortLabel: 'Meds', icon: 'medication' },
-  { id: 'doctors', label: 'Doctors', shortLabel: 'Doctors', icon: 'calendar_month' },
-  { id: 'emergency', label: 'Emergency', shortLabel: 'Emergency', icon: 'local_hospital' },
-  { id: 'federated', label: 'Federated AI', shortLabel: 'Fed AI', icon: 'hub' },
-  { id: 'contacts', label: 'Contacts', shortLabel: 'Contacts', icon: 'group' },
-];
 
 export const AppShell: React.FC<AppShellProps> = ({
   activeSection,
   onNavigate,
-  activeRole,
-  customUserName,
-  customNodeLabel,
+  user,
   pageTitle,
   mobileTitle,
   pageSubtitle,
   flBadgeText,
   onOpenAddMedicine,
   onOpenEmergencyModal,
-  onOpenAuthPortal,
+  onSignOut,
   children,
 }) => {
-  const profile = ROLE_PROFILES[activeRole];
-  const displayName = customUserName?.trim() || profile.displayName;
-  const displaySubtitle = customNodeLabel?.trim() || profile.subtitle;
-  const initials = displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() || '')
-    .join('') || profile.initials;
+  const navItems = ROLE_NAV_ITEMS[user.role];
+  const homeSection = navItems[0].id;
+  const initials =
+    user.displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || '')
+      .join('') || user.role[0];
+
+  const mobileGridClass =
+    navItems.length === 5
+      ? 'grid-cols-5'
+      : navItems.length === 4
+        ? 'grid-cols-4'
+        : 'grid-cols-3';
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-surface text-light-on-surface font-body">
-      {/* Desktop Persistent Navigation Sidebar */}
+      {/* Desktop Persistent Role-Scoped Sidebar */}
       <aside className="hidden lg:flex w-72 shrink-0 min-h-screen bg-light-surface-container-low border-r border-light-outline-variant p-6 flex-col justify-between gap-8 sticky top-0 h-screen">
         <div className="flex flex-col gap-6">
           {/* Brand Mark */}
           <button
             type="button"
-            onClick={() => onNavigate('overview')}
+            onClick={() => onNavigate(homeSection)}
             className="flex items-center gap-3 text-left rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
             <div className="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
@@ -73,14 +99,14 @@ export const AppShell: React.FC<AppShellProps> = ({
                 Smart-Medication
               </span>
               <span className="text-label-sm text-light-on-surface-variant whitespace-nowrap">
-                Federated Care Portal
+                {user.role} Workspace
               </span>
             </div>
           </button>
 
-          {/* Primary Navigation */}
-          <nav aria-label="Main navigation" className="flex flex-col gap-1.5">
-            {NAV_ITEMS.map((item) => {
+          {/* Role-Isolated Navigation */}
+          <nav aria-label={`${user.role} navigation`} className="flex flex-col gap-1.5">
+            {navItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
                 <button
@@ -104,26 +130,30 @@ export const AppShell: React.FC<AppShellProps> = ({
           </nav>
         </div>
 
-        {/* User / Role Context Card */}
+        {/* Authenticated User & Sign Out */}
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-3 p-3.5 rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
             <div className="w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
               <span className="text-label-lg">{initials}</span>
             </div>
             <div className="flex flex-col min-w-0 flex-1">
-              <span className="text-label-lg text-light-on-surface truncate">{displayName}</span>
-              <span className="text-body-sm text-light-on-surface-variant truncate">{displaySubtitle}</span>
+              <span className="text-label-lg text-light-on-surface truncate">
+                {user.displayName}
+              </span>
+              <span className="text-body-sm text-light-on-surface-variant truncate">
+                {user.nodeLabel}
+              </span>
             </div>
           </div>
           <button
             type="button"
-            onClick={onOpenAuthPortal}
+            onClick={onSignOut}
             className="w-full inline-flex items-center justify-center gap-2 min-h-[40px] px-3.5 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-primary hover:bg-light-surface-variant transition-colors duration-120 text-label-md whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              swap_horiz
+              logout
             </span>
-            <span>Role Auth Portal</span>
+            <span>Sign out &amp; switch role</span>
           </button>
         </div>
       </aside>
@@ -135,8 +165,8 @@ export const AppShell: React.FC<AppShellProps> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              onClick={() => onNavigate('overview')}
-              aria-label="Go to Overview"
+              onClick={() => onNavigate(homeSection)}
+              aria-label={`Go to ${user.role} home`}
               className="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -148,7 +178,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 {mobileTitle}
               </span>
               <span className="text-label-sm text-light-on-surface-variant truncate">
-                {displayName} · {activeRole}
+                {user.displayName} · {user.role}
               </span>
             </div>
           </div>
@@ -156,25 +186,27 @@ export const AppShell: React.FC<AppShellProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={onOpenAuthPortal}
-              aria-label="Switch role or sign in"
+              onClick={onSignOut}
+              aria-label="Sign out and switch role"
               className="inline-flex items-center justify-center min-h-[40px] px-2.5 py-1.5 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface text-label-md whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                account_circle
+                logout
               </span>
             </button>
-            <button
-              type="button"
-              onClick={onOpenEmergencyModal}
-              aria-label="Send emergency alert"
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded bg-light-error text-light-on-error text-label-md whitespace-nowrap shrink-0"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                emergency_share
-              </span>
-              <span>SOS</span>
-            </button>
+            {user.role === 'Patient' && onOpenEmergencyModal && (
+              <button
+                type="button"
+                onClick={onOpenEmergencyModal}
+                aria-label="Send emergency alert"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded bg-light-error text-light-on-error text-label-md whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  emergency_share
+                </span>
+                <span>SOS</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -194,27 +226,70 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenAddMedicine}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-120 whitespace-nowrap shrink-0"
-            >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                medication
-              </span>
-              <span className="text-label-lg">Add medicine</span>
-            </button>
+            {user.role === 'Patient' && onOpenAddMedicine && onOpenEmergencyModal && (
+              <>
+                <button
+                  type="button"
+                  onClick={onOpenAddMedicine}
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-120 whitespace-nowrap shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    medication
+                  </span>
+                  <span className="text-label-lg">Add medicine</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={onOpenEmergencyModal}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-light-error text-light-on-error hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-error transition-opacity duration-120 whitespace-nowrap shrink-0"
-            >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                emergency_share
-              </span>
-              <span className="text-label-lg">Send emergency alert</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={onOpenEmergencyModal}
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-light-error text-light-on-error hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-error transition-opacity duration-120 whitespace-nowrap shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    emergency_share
+                  </span>
+                  <span className="text-label-lg">Send emergency alert</span>
+                </button>
+              </>
+            )}
+
+            {user.role === 'Doctor' && (
+              <button
+                type="button"
+                onClick={() => onNavigate('doc_adr')}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-120 whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  clinical_notes
+                </span>
+                <span className="text-label-lg">Review ADR alerts</span>
+              </button>
+            )}
+
+            {user.role === 'Hospital' && (
+              <button
+                type="button"
+                onClick={() => onNavigate('hosp_wards')}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-120 whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  bed
+                </span>
+                <span className="text-label-lg">Manage ICU beds</span>
+              </button>
+            )}
+
+            {user.role === 'Admin' && (
+              <button
+                type="button"
+                onClick={() => onNavigate('admin_audit')}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-120 whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  policy
+                </span>
+                <span className="text-label-lg">Inspect security audit</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -224,12 +299,12 @@ export const AppShell: React.FC<AppShellProps> = ({
         </main>
       </div>
 
-      {/* Bottom Mobile Navigation Dock */}
+      {/* Bottom Mobile Navigation Dock (Role-Scoped) */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-low border-t border-light-outline-variant px-1.5 py-1.5 grid grid-cols-6 gap-1"
+        className={`lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-low border-t border-light-outline-variant px-1.5 py-1.5 grid ${mobileGridClass} gap-1`}
       >
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const isActive = activeSection === item.id;
           return (
             <button

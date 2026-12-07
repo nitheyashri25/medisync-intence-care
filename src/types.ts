@@ -1,25 +1,59 @@
 export type UserRole = 'Patient' | 'Doctor' | 'Hospital' | 'Admin';
 
-export type NavSection =
+export type PatientSection =
   | 'overview'
   | 'medicines'
   | 'doctors'
   | 'emergency'
-  | 'federated'
-  | 'contacts'
+  | 'contacts';
+
+export type DoctorSection =
+  | 'doc_queue'
+  | 'doc_adr'
+  | 'doc_rx'
+  | 'doc_emergency';
+
+export type HospitalSection =
+  | 'hosp_uploads'
+  | 'hosp_wards'
+  | 'hosp_dispatch';
+
+export type AdminSection =
+  | 'admin_governance'
+  | 'admin_directory'
+  | 'admin_audit';
+
+export type NavSection =
+  | PatientSection
+  | DoctorSection
+  | HospitalSection
+  | AdminSection
   | 'auth';
 
 export type TimeOfDay = 'Morning' | 'Afternoon' | 'Evening';
 
 export type DoseStatus = 'due' | 'snoozed' | 'taken';
 
+export interface AuthenticatedUser {
+  id: string;
+  role: UserRole;
+  email: string;
+  displayName: string;
+  nodeLabel: string;
+}
+
+export interface BootstrapStatus {
+  claimedRoles: Record<UserRole, boolean>;
+  envAdminConfigured: boolean;
+}
+
 export interface Medication {
   id: string;
   name: string;
   doseQuantity: string;
   timeOfDay: TimeOfDay;
-  scheduledTime: string; // e.g., "8:00 PM"
-  time24: string; // e.g., "20:00"
+  scheduledTime: string;
+  time24: string;
   instructions: string;
   smsNote: string;
   status: DoseStatus;
@@ -46,6 +80,8 @@ export interface Doctor {
 
 export interface Appointment {
   id: string;
+  patientName?: string;
+  patientNode?: string;
   doctorId: string;
   doctorName: string;
   specialty: string;
@@ -54,7 +90,22 @@ export interface Appointment {
   dateTime: string;
   reason: string;
   attachmentName?: string;
+  status?: 'Scheduled' | 'In Review' | 'Completed';
+  clinicianNote?: string;
   createdAt: string;
+}
+
+export interface DoctorAdrReview {
+  id: string;
+  patientName: string;
+  patientNode: string;
+  pairTitle: string;
+  severity: 'High' | 'Moderate' | 'Low';
+  probabilityPct: number;
+  egfr: string;
+  recommendation: string;
+  decision: 'Pending' | 'Approved' | 'Hold Rx' | 'Dose Adjusted';
+  clinicianNote: string;
 }
 
 export interface HospitalCapacity {
@@ -64,6 +115,23 @@ export interface HospitalCapacity {
   icuOpen: number;
   generalOpen: number;
   distanceKm: number;
+}
+
+export interface HospitalWard {
+  id: string;
+  name: string;
+  totalBeds: number;
+  occupiedBeds: number;
+  unitType: 'ICU' | 'General';
+}
+
+export interface AmbulanceUnit {
+  id: string;
+  unitName: string;
+  level: string;
+  sector: string;
+  etaMinutes: number;
+  status: 'Standby' | 'En Route' | 'On Scene';
 }
 
 export interface TrustedContact {
@@ -92,7 +160,18 @@ export interface DirectoryAccount {
   subtitle: string;
   role: UserRole;
   permissions: string;
-  status: 'Active' | 'Verified' | 'Admin' | 'Pending';
+  status: 'Active' | 'Verified' | 'Admin' | 'Pending' | 'Suspended';
+}
+
+export interface SecurityAuditEvent {
+  id: string;
+  timestamp: string;
+  actor: string;
+  role: UserRole | 'Anonymous';
+  action: string;
+  resource: string;
+  outcome: 'Allowed' | 'Blocked' | 'AuthFailed';
+  detail: string;
 }
 
 export interface AdrInteractionResult {

@@ -1,27 +1,35 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { AdminPortalViews } from './components/AdminPortalViews';
 import { AppShell } from './components/AppShell';
 import { ContactsView } from './components/ContactsView';
+import { DoctorPortalViews } from './components/DoctorPortalViews';
 import { DoctorsView } from './components/DoctorsView';
 import { EmergencyView } from './components/EmergencyView';
-import { FederatedPortalView } from './components/FederatedPortalView';
+import { HospitalPortalViews } from './components/HospitalPortalViews';
 import { MedicinesView } from './components/MedicinesView';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { RoleAuthPortal } from './components/RoleAuthPortal';
 import {
   INITIAL_APPOINTMENT,
-  INITIAL_CONTACTS,
-  INITIAL_DATASETS,
-  INITIAL_DIRECTORY_ACCOUNTS,
   INITIAL_DOCTORS,
-  INITIAL_HOSPITALS,
-  INITIAL_MEDICATIONS,
 } from './data/initialData';
+import { ApiError, apiRequest, setSessionToken } from './lib/api';
 import {
+  AdminSection,
+  AmbulanceUnit,
   Appointment,
+  AuthenticatedUser,
   DirectoryAccount,
+  Doctor,
+  DoctorAdrReview,
+  DoctorSection,
+  HospitalCapacity,
   HospitalDataset,
+  HospitalSection,
+  HospitalWard,
   Medication,
   NavSection,
+  SecurityAuditEvent,
   SmsDispatchLog,
   TimeOfDay,
   TrustedContact,
@@ -32,93 +40,158 @@ const SECTION_META: Record<
   Exclude<NavSection, 'auth'>,
   { title: string; mobileTitle: string; subtitle: string; badge: string }
 > = {
+  // Patient screens
   overview: {
     title: 'Care overview',
     mobileTitle: 'Care overview',
-    subtitle: 'Dec 7, 2026 · Medication reminders and privacy-preserving care insights',
-    badge: 'Local data private · FL Round #14',
+    subtitle: 'Dec 7, 2026 · Patient medication reminders and privacy-preserving care insights',
+    badge: 'Patient Node #104 · FL Round #14',
   },
   medicines: {
-    title: 'Medication schedule',
-    mobileTitle: 'Medication schedule',
-    subtitle: 'Dec 7, 2026 · Daily dosage planner, SMS reminders, and refill tracking',
-    badge: 'Local data private · FL Round #14',
+    title: 'Medication schedule & ADR',
+    mobileTitle: 'Medicines & ADR',
+    subtitle: 'Dec 7, 2026 · Daily dosage planner, SMS reminders, and local FedADR screening',
+    badge: 'Patient Node #104 · FL Round #14',
   },
   doctors: {
     title: 'Doctors & appointments',
     mobileTitle: 'Doctors & visits',
-    subtitle:
-      'Dec 7, 2026 · Browse verified specialists, book visits, and attach remote consultation files',
-    badge: 'Local data private · FL Round #14',
+    subtitle: 'Dec 7, 2026 · Browse verified specialists, book visits, and attach lab files',
+    badge: 'Patient Node #104 · FL Round #14',
   },
   emergency: {
     title: 'Emergency & bed availability',
     mobileTitle: 'Emergency & beds',
-    subtitle:
-      'Dec 7, 2026 · Live ICU capacity, ambulance tracking, and trusted contact SMS dispatch',
-    badge: 'Local data private · FL Round #14',
-  },
-  federated: {
-    title: 'Hospital data upload',
-    mobileTitle: 'Hospital upload',
-    subtitle:
-      'Dec 7, 2026 · Self-service hospital dataset ingestion, schema validation, and local model training',
-    badge: 'Local data private · FL Round #15',
+    subtitle: 'Dec 7, 2026 · Live ICU capacity, ambulance tracking, and Fast2SMS SOS dispatch',
+    badge: 'Patient Node #104 · GPS Ready',
   },
   contacts: {
     title: 'Trusted contacts & SMS',
     mobileTitle: 'Trusted contacts',
     subtitle: 'Dec 7, 2026 · Care circle alerts, missed-dose escalation, and Fast2SMS logs',
-    badge: 'Local data private · FL Round #14',
+    badge: 'Patient Node #104 · Fast2SMS',
+  },
+
+  // Doctor screens
+  doc_queue: {
+    title: 'Doctor clinical queue',
+    mobileTitle: 'Clinical queue',
+    subtitle: 'Dec 7, 2026 · Scheduled patient consultations, attached labs, and visit notes',
+    badge: 'Doctor Scope · St. Jude General',
+  },
+  doc_adr: {
+    title: 'Patient ADR reviews',
+    mobileTitle: 'ADR reviews',
+    subtitle: 'Dec 7, 2026 · Clinician sign-off on federated drug-interaction alerts',
+    badge: 'Doctor Scope · FedADR v2.4',
+  },
+  doc_rx: {
+    title: 'Prescription orders & refills',
+    mobileTitle: 'Rx orders',
+    subtitle: 'Dec 7, 2026 · Active patient regimens and renewal approvals',
+    badge: 'Doctor Scope · Verified Rx',
+  },
+  doc_emergency: {
+    title: 'Network ICU triage',
+    mobileTitle: 'ICU triage',
+    subtitle: 'Dec 7, 2026 · Read-only regional bed capacity and ALS ambulance ETAs',
+    badge: 'Doctor Scope · Read-Only',
+  },
+
+  // Hospital screens
+  hosp_uploads: {
+    title: 'Hospital data upload',
+    mobileTitle: 'Hospital upload',
+    subtitle: 'Dec 7, 2026 · CSV/FHIR dataset ingestion, schema checks, and local FL training',
+    badge: 'Hospital Hub #02 · FL Round #15',
+  },
+  hosp_wards: {
+    title: 'Ward & ICU bed capacity',
+    mobileTitle: 'Ward capacity',
+    subtitle: 'Dec 7, 2026 · Real-time ICU and general bed telemetry for St. Jude General',
+    badge: 'Hospital Hub #02 · Live Beds',
+  },
+  hosp_dispatch: {
+    title: 'Ambulance fleet dispatch',
+    mobileTitle: 'Fleet dispatch',
+    subtitle: 'Dec 7, 2026 · Manage ALS response units, sectors, and standby status',
+    badge: 'Hospital Hub #02 · Dispatch',
+  },
+
+  // Admin screens
+  admin_governance: {
+    title: 'Federation governance',
+    mobileTitle: 'Governance',
+    subtitle: 'Dec 7, 2026 · Network health, differential privacy budget, and system safeguards',
+    badge: 'Admin Hub #00 · FL Round #15',
+  },
+  admin_directory: {
+    title: 'Role & access directory',
+    mobileTitle: 'Role directory',
+    subtitle: 'Dec 7, 2026 · Manage account permissions, verification, and suspension controls',
+    badge: 'Admin Hub #00 · Strict RBAC',
+  },
+  admin_audit: {
+    title: 'Security & RBAC audit log',
+    mobileTitle: 'Audit log',
+    subtitle: 'Dec 7, 2026 · Immutable log of logins, blocked requests, and clinical mutations',
+    badge: 'Admin Hub #00 · Audit Active',
   },
 };
 
-function formatTimeNow(): string {
-  const now = new Date();
-  return now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}
+const ROLE_DEFAULT_SECTION: Record<UserRole, Exclude<NavSection, 'auth'>> = {
+  Patient: 'overview',
+  Doctor: 'doc_queue',
+  Hospital: 'hosp_uploads',
+  Admin: 'admin_governance',
+};
 
-function getInitialSectionFromHash(): NavSection {
-  if (typeof window === 'undefined') return 'overview';
-  const hash = window.location.hash.replace('#', '') as NavSection;
-  const valid: NavSection[] = [
-    'overview',
-    'medicines',
-    'doctors',
-    'emergency',
-    'federated',
-    'contacts',
-    'auth',
-  ];
-  return valid.includes(hash) ? hash : 'overview';
-}
+const ROLE_ALLOWED_SECTIONS: Record<UserRole, Exclude<NavSection, 'auth'>[]> = {
+  Patient: ['overview', 'medicines', 'doctors', 'emergency', 'contacts'],
+  Doctor: ['doc_queue', 'doc_adr', 'doc_rx', 'doc_emergency'],
+  Hospital: ['hosp_uploads', 'hosp_wards', 'hosp_dispatch'],
+  Admin: ['admin_governance', 'admin_directory', 'admin_audit'],
+};
 
 export default function App() {
-  const [activeSection, setActiveSection] = useState<NavSection>(getInitialSectionFromHash);
-  const [activeRole, setActiveRole] = useState<UserRole>('Patient');
-  const [customUserName, setCustomUserName] = useState<string | undefined>(undefined);
-  const [customNodeLabel, setCustomNodeLabel] = useState<string | undefined>(undefined);
+  const [authUser, setAuthUser] = useState<AuthenticatedUser | null>(null);
+  const [preferredRole, setPreferredRole] = useState<UserRole>('Patient');
+  const [activeSection, setActiveSection] = useState<NavSection>('auth');
+  const [workspaceLoading, setWorkspaceLoading] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
 
-  const [medications, setMedications] = useState<Medication[]>(INITIAL_MEDICATIONS);
+  // Patient state
+  const [medications, setMedications] = useState<Medication[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([INITIAL_APPOINTMENT]);
-  const [hospitals] = useState(INITIAL_HOSPITALS);
-  const [contacts, setContacts] = useState<TrustedContact[]>(INITIAL_CONTACTS);
-  const [datasets, setDatasets] = useState<HospitalDataset[]>(INITIAL_DATASETS);
-  const [directoryAccounts, setDirectoryAccounts] = useState<DirectoryAccount[]>(
-    INITIAL_DIRECTORY_ACCOUNTS
-  );
-  const [smsLogs, setSmsLogs] = useState<SmsDispatchLog[]>([
-    {
-      id: 'sms-1',
-      recipient: 'Rohan Sharma',
-      phone: '+1 (555) 234-8910',
-      message: 'Queued 7:45 PM reminder for Atorvastatin 20 mg.',
-      timestamp: '7:45 PM',
-      kind: 'reminder',
-    },
-  ]);
+  const [doctors, setDoctors] = useState<Doctor[]>(INITIAL_DOCTORS);
+  const [hospitals, setHospitals] = useState<HospitalCapacity[]>([]);
+  const [contacts, setContacts] = useState<TrustedContact[]>([]);
+  const [smsLogs, setSmsLogs] = useState<SmsDispatchLog[]>([]);
 
-  // Global Header Modals
+  // Doctor state
+  const [doctorAdrReviews, setDoctorAdrReviews] = useState<DoctorAdrReview[]>([]);
+  const [ambulances, setAmbulances] = useState<AmbulanceUnit[]>([]);
+
+  // Hospital state
+  const [datasets, setDatasets] = useState<HospitalDataset[]>([]);
+  const [wards, setWards] = useState<HospitalWard[]>([]);
+
+  // Admin state
+  const [adminMetrics, setAdminMetrics] = useState({
+    icuOccupancyPct: 76,
+    occupiedBeds: 49,
+    totalBeds: 64,
+    avgAmbulanceEta: '6.4 min',
+    activeUnits: 8,
+    smsDeliveryPct: '99.4%',
+    alertsSent: 1420,
+    flRound: 15,
+    privacyBudget: 'ε = 1.20',
+  });
+  const [directoryAccounts, setDirectoryAccounts] = useState<DirectoryAccount[]>([]);
+  const [auditLogs, setAuditLogs] = useState<SecurityAuditEvent[]>([]);
+
+  // Global Patient Modals
   const [showAddMedModal, setShowAddMedModal] = useState(false);
   const [modalMedName, setModalMedName] = useState('');
   const [modalMedQty, setModalMedQty] = useState('1 tablet');
@@ -129,155 +202,197 @@ export default function App() {
   const [sosSent, setSosSent] = useState(false);
   const [sosCoords, setSosCoords] = useState('12.9716° N, 77.5946° E');
 
-  const navigateTo = (section: NavSection) => {
-    setActiveSection(section);
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `#${section}`);
+  const loadRoleWorkspace = useCallback(async (role: UserRole) => {
+    setWorkspaceLoading(true);
+    setWorkspaceError(null);
+    try {
+      if (role === 'Patient') {
+        const data = await apiRequest<{
+          medications: Medication[];
+          appointments: Appointment[];
+          hospitals: HospitalCapacity[];
+          doctors: Doctor[];
+          contacts: TrustedContact[];
+          smsLogs: SmsDispatchLog[];
+        }>('/api/patient/workspace');
+        setMedications(data.medications);
+        setAppointments(data.appointments);
+        setHospitals(data.hospitals);
+        setDoctors(data.doctors);
+        setContacts(data.contacts);
+        setSmsLogs(data.smsLogs);
+      } else if (role === 'Doctor') {
+        const data = await apiRequest<{
+          appointments: Appointment[];
+          adrReviews: DoctorAdrReview[];
+          prescriptions: Medication[];
+          hospitals: HospitalCapacity[];
+          ambulances: AmbulanceUnit[];
+        }>('/api/doctor/workspace');
+        setAppointments(data.appointments);
+        setDoctorAdrReviews(data.adrReviews);
+        setMedications(data.prescriptions);
+        setHospitals(data.hospitals);
+        setAmbulances(data.ambulances);
+      } else if (role === 'Hospital') {
+        const data = await apiRequest<{
+          datasets: HospitalDataset[];
+          wards: HospitalWard[];
+          ambulances: AmbulanceUnit[];
+          hospitals: HospitalCapacity[];
+        }>('/api/hospital/workspace');
+        setDatasets(data.datasets);
+        setWards(data.wards);
+        setAmbulances(data.ambulances);
+        setHospitals(data.hospitals);
+      } else if (role === 'Admin') {
+        const data = await apiRequest<{
+          metrics: typeof adminMetrics;
+          accounts: DirectoryAccount[];
+          wards: HospitalWard[];
+          auditLogs: SecurityAuditEvent[];
+        }>('/api/admin/workspace');
+        setAdminMetrics(data.metrics);
+        setDirectoryAccounts(data.accounts);
+        setWards(data.wards);
+        setAuditLogs(data.auditLogs);
+      }
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        setSessionToken(null);
+        setAuthUser(null);
+        setActiveSection('auth');
+      }
+      setWorkspaceError(err instanceof Error ? err.message : 'Failed to load workspace.');
+    } finally {
+      setWorkspaceLoading(false);
     }
-  };
-
-  useEffect(() => {
-    const onHashChange = () => setActiveSection(getInitialSectionFromHash());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const handleMarkTaken = (id: string) => {
-    const timestamp = formatTimeNow();
-    setMedications((prev) =>
-      prev.map((m) =>
-        m.id === id
-          ? {
-              ...m,
-              status: 'taken',
-              loggedAt: timestamp,
-              tabletsRemaining: Math.max(0, m.tabletsRemaining - 1),
-            }
-          : m
-      )
-    );
+  const handleAuthenticated = async ({
+    token,
+    user,
+  }: {
+    token: string;
+    user: AuthenticatedUser;
+  }) => {
+    setSessionToken(token);
+    setAuthUser(user);
+    setPreferredRole(user.role);
+    setActiveSection(ROLE_DEFAULT_SECTION[user.role]);
+    await loadRoleWorkspace(user.role);
   };
 
-  const handleSnooze = (id: string) => {
-    setMedications((prev) =>
-      prev.map((m) =>
-        m.id === id
-          ? {
-              ...m,
-              status: 'snoozed',
-              snoozedUntil: '8:15 PM',
-            }
-          : m
-      )
-    );
+  const handleSignOut = async () => {
+    try {
+      await apiRequest('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore if already expired
+    }
+    setSessionToken(null);
+    setAuthUser(null);
+    setActiveSection('auth');
   };
 
-  const handleAddMedication = (
+  const handleNavigate = (section: NavSection) => {
+    if (!authUser || section === 'auth') {
+      setActiveSection('auth');
+      return;
+    }
+    if (!ROLE_ALLOWED_SECTIONS[authUser.role].includes(section)) {
+      return;
+    }
+    setActiveSection(section);
+  };
+
+  // Patient Mutation Handlers (server-backed)
+  const handleMarkTaken = async (id: string) => {
+    const res = await apiRequest<{ medication: Medication }>(
+      `/api/patient/medications/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ action: 'mark_taken' }) }
+    );
+    setMedications((prev) => prev.map((m) => (m.id === id ? res.medication : m)));
+  };
+
+  const handleSnooze = async (id: string) => {
+    const res = await apiRequest<{ medication: Medication }>(
+      `/api/patient/medications/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ action: 'snooze' }) }
+    );
+    setMedications((prev) => prev.map((m) => (m.id === id ? res.medication : m)));
+  };
+
+  const handleAddMedication = async (
     med: Omit<Medication, 'id' | 'rxId' | 'status' | 'prescriber' | 'tabletsRemaining'>
   ) => {
-    const newMed: Medication = {
-      ...med,
-      id: `med-${Date.now()}`,
-      rxId: `RX-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      status: 'due',
-      prescriber: 'Dr. Priya Nair',
-      tabletsRemaining: 30,
-    };
-    setMedications((prev) => [newMed, ...prev]);
+    const res = await apiRequest<{ medication: Medication }>('/api/patient/medications', {
+      method: 'POST',
+      body: JSON.stringify(med),
+    });
+    setMedications((prev) => [res.medication, ...prev]);
   };
 
-  const handleUpdateMedication = (id: string, updates: Partial<Medication>) => {
-    setMedications((prev) => prev.map((m) => (m.id === id ? { ...m, ...updates } : m)));
-  };
-
-  const handleRequestRefill = (id: string) => {
-    setMedications((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, refillRequested: true } : m))
+  const handleUpdateMedication = async (id: string, updates: Partial<Medication>) => {
+    const res = await apiRequest<{ medication: Medication }>(
+      `/api/patient/medications/${id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          action: 'edit',
+          doseQuantity: updates.doseQuantity,
+          instructions: updates.instructions,
+        }),
+      }
     );
+    setMedications((prev) => prev.map((m) => (m.id === id ? res.medication : m)));
   };
 
-  const handleBookAppointment = (appt: Omit<Appointment, 'id' | 'createdAt'>) => {
-    const newAppt: Appointment = {
-      ...appt,
-      id: `appt-${Date.now()}`,
-      createdAt: 'Dec 7, 2026',
-    };
-    setAppointments((prev) => [newAppt, ...prev]);
-    const primaryContact = contacts.find((c) => c.priority === 'Primary') ?? contacts[0];
-    if (primaryContact) {
-      setSmsLogs((prev) => [
-        {
-          id: `sms-${Date.now()}`,
-          recipient: primaryContact.name,
-          phone: primaryContact.phone,
-          message: `Appointment booked with ${appt.doctorName} (${appt.dateTime}).`,
-          timestamp: formatTimeNow(),
-          kind: 'booking',
-        },
-        ...prev,
-      ]);
-    }
+  const handleRequestRefill = async (id: string) => {
+    const res = await apiRequest<{ medication: Medication }>(
+      `/api/patient/medications/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ action: 'request_refill' }) }
+    );
+    setMedications((prev) => prev.map((m) => (m.id === id ? res.medication : m)));
   };
 
-  const handleAddContact = (contact: Omit<TrustedContact, 'id'>) => {
-    setContacts((prev) => [...prev, { ...contact, id: `ct-${Date.now()}` }]);
+  const handleBookAppointment = async (appt: Omit<Appointment, 'id' | 'createdAt'>) => {
+    const res = await apiRequest<{ appointment: Appointment }>('/api/patient/appointments', {
+      method: 'POST',
+      body: JSON.stringify(appt),
+    });
+    setAppointments((prev) => [res.appointment, ...prev]);
   };
 
-  const handleToggleContactRule = (
+  const handleAddContact = async (contact: Omit<TrustedContact, 'id'>) => {
+    const res = await apiRequest<{ contact: TrustedContact }>('/api/patient/contacts', {
+      method: 'POST',
+      body: JSON.stringify(contact),
+    });
+    setContacts((prev) => [...prev, res.contact]);
+  };
+
+  const handleToggleContactRule = async (
     id: string,
     field: 'missedDoseEscalation' | 'sosEnabled'
   ) => {
-    setContacts((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, [field]: !c[field] } : c))
+    const res = await apiRequest<{ contact: TrustedContact }>(
+      `/api/patient/contacts/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ field }) }
     );
+    setContacts((prev) => prev.map((c) => (c.id === id ? res.contact : c)));
   };
 
-  const handleRemoveContact = (id: string) => {
+  const handleRemoveContact = async (id: string) => {
+    await apiRequest(`/api/patient/contacts/${id}`, { method: 'DELETE' });
     setContacts((prev) => prev.filter((c) => c.id !== id));
   };
 
-  const handleSendTestSms = (contact: TrustedContact) => {
-    setSmsLogs((prev) => [
-      {
-        id: `sms-${Date.now()}`,
-        recipient: contact.name,
-        phone: contact.phone,
-        message: 'Fast2SMS verification check delivered.',
-        timestamp: formatTimeNow(),
-        kind: 'test',
-      },
-      ...prev,
-    ]);
-  };
-
-  const handleUploadDataset = (
-    ds: Omit<HospitalDataset, 'id' | 'uploadedAt' | 'status'>
-  ) => {
-    const newId = `ds-${Date.now()}`;
-    const newDataset: HospitalDataset = {
-      ...ds,
-      id: newId,
-      uploadedAt: 'Just now',
-      status: 'Training',
-    };
-    setDatasets((prev) => [newDataset, ...prev]);
-    setTimeout(() => {
-      setDatasets((prev) =>
-        prev.map((item) => (item.id === newId ? { ...item, status: 'Synced' } : item))
-      );
-    }, 1800);
-  };
-
-  const handleToggleAccountStatus = (id: string) => {
-    const cycle: Record<DirectoryAccount['status'], DirectoryAccount['status']> = {
-      Active: 'Verified',
-      Verified: 'Pending',
-      Pending: 'Active',
-      Admin: 'Admin',
-    };
-    setDirectoryAccounts((prev) =>
-      prev.map((acc) => (acc.id === id ? { ...acc, status: cycle[acc.status] } : acc))
-    );
+  const handleSendTestSms = async (contact: TrustedContact) => {
+    const res = await apiRequest<{ log: SmsDispatchLog }>('/api/patient/sms-test', {
+      method: 'POST',
+      body: JSON.stringify({ contactId: contact.id }),
+    });
+    setSmsLogs((prev) => [res.log, ...prev]);
   };
 
   const handleOpenSos = () => {
@@ -296,25 +411,16 @@ export default function App() {
     }
   };
 
-  const handleDispatchSos = () => {
+  const handleDispatchSos = async () => {
+    const res = await apiRequest<{ log: SmsDispatchLog }>('/api/patient/sos', {
+      method: 'POST',
+      body: JSON.stringify({ coords: sosCoords }),
+    });
     setSosSent(true);
-    const primaryContact = contacts.find((c) => c.sosEnabled) ?? contacts[0];
-    if (primaryContact) {
-      setSmsLogs((prev) => [
-        {
-          id: `sms-${Date.now()}`,
-          recipient: `${primaryContact.name} & St. Jude Dispatch`,
-          phone: primaryContact.phone,
-          message: `SOS GPS alert dispatched (${sosCoords}). Ambulance Unit #4 notified.`,
-          timestamp: formatTimeNow(),
-          kind: 'sos',
-        },
-        ...prev,
-      ]);
-    }
+    setSmsLogs((prev) => [res.log, ...prev]);
   };
 
-  const handleSubmitQuickMedModal = (e: React.FormEvent) => {
+  const handleSubmitQuickMedModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!modalMedName.trim()) return;
     const [hStr, mStr] = modalMedTime.split(':');
@@ -324,14 +430,14 @@ export default function App() {
     const h12 = h % 12 === 0 ? 12 : h % 12;
     const period: TimeOfDay = h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
 
-    handleAddMedication({
+    await handleAddMedication({
       name: modalMedName.trim(),
       doseQuantity: modalMedQty.trim() || '1 tablet',
       timeOfDay: period,
       scheduledTime: `${h12}:${m} ${ampm}`,
       time24: modalMedTime,
       instructions: modalMedNotes.trim() || 'Take as scheduled. Local ADR check cleared.',
-      smsNote: `Fast2SMS reminder queued`,
+      smsNote: 'Fast2SMS reminder queued',
     });
     setModalMedName('');
     setModalMedQty('1 tablet');
@@ -339,110 +445,261 @@ export default function App() {
     setShowAddMedModal(false);
   };
 
-  if (activeSection === 'auth') {
+  // Doctor Mutation Handlers
+  const handleDoctorUpdateAppointment = async (
+    id: string,
+    status: 'Scheduled' | 'In Review' | 'Completed',
+    clinicianNote?: string
+  ) => {
+    const res = await apiRequest<{ appointment: Appointment }>(
+      `/api/doctor/appointments/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ status, clinicianNote }) }
+    );
+    setAppointments((prev) => prev.map((a) => (a.id === id ? res.appointment : a)));
+  };
+
+  const handleDoctorUpdateAdr = async (
+    id: string,
+    decision: 'Approved' | 'Hold Rx' | 'Dose Adjusted',
+    clinicianNote?: string
+  ) => {
+    const res = await apiRequest<{ review: DoctorAdrReview }>(
+      `/api/doctor/adr-reviews/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ decision, clinicianNote }) }
+    );
+    setDoctorAdrReviews((prev) => prev.map((r) => (r.id === id ? res.review : r)));
+  };
+
+  const handleDoctorApproveRefill = async (id: string) => {
+    const res = await apiRequest<{ prescription: Medication }>(
+      `/api/doctor/prescriptions/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ action: 'approve_refill' }) }
+    );
+    setMedications((prev) => prev.map((m) => (m.id === id ? res.prescription : m)));
+  };
+
+  const handleDoctorUpdateRx = async (
+    id: string,
+    doseQuantity: string,
+    instructions: string
+  ) => {
+    const res = await apiRequest<{ prescription: Medication }>(
+      `/api/doctor/prescriptions/${id}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ action: 'update_instructions', doseQuantity, instructions }),
+      }
+    );
+    setMedications((prev) => prev.map((m) => (m.id === id ? res.prescription : m)));
+  };
+
+  // Hospital Mutation Handlers
+  const handleHospitalUploadDataset = async (payload: {
+    filename: string;
+    category: string;
+    department: string;
+    rowsLabel: string;
+  }) => {
+    const res = await apiRequest<{ dataset: HospitalDataset }>('/api/hospital/datasets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    setDatasets((prev) => [res.dataset, ...prev]);
+    setTimeout(() => {
+      setDatasets((prev) =>
+        prev.map((d) => (d.id === res.dataset.id ? { ...d, status: 'Synced' } : d))
+      );
+    }, 1900);
+  };
+
+  const handleHospitalAdjustWard = async (id: string, delta: number) => {
+    const res = await apiRequest<{ ward: HospitalWard; hospitals: HospitalCapacity[] }>(
+      `/api/hospital/wards/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ delta }) }
+    );
+    setWards((prev) => prev.map((w) => (w.id === id ? res.ward : w)));
+    setHospitals(res.hospitals);
+  };
+
+  const handleHospitalUpdateAmbulance = async (
+    id: string,
+    status: 'Standby' | 'En Route' | 'On Scene',
+    sector?: string
+  ) => {
+    const res = await apiRequest<{ ambulance: AmbulanceUnit }>(
+      `/api/hospital/ambulances/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ status, sector }) }
+    );
+    setAmbulances((prev) => prev.map((a) => (a.id === id ? res.ambulance : a)));
+  };
+
+  // Admin Mutation Handlers
+  const handleAdminUpdateAccount = async (
+    id: string,
+    status: DirectoryAccount['status']
+  ) => {
+    const res = await apiRequest<{ account: DirectoryAccount; auditLogs: SecurityAuditEvent[] }>(
+      `/api/admin/accounts/${id}`,
+      { method: 'PATCH', body: JSON.stringify({ status }) }
+    );
+    setDirectoryAccounts((prev) => prev.map((a) => (a.id === id ? res.account : a)));
+    setAuditLogs(res.auditLogs);
+  };
+
+  // Unauthenticated gate: always show Role-Based Auth Portal
+  if (!authUser || activeSection === 'auth') {
     return (
       <RoleAuthPortal
-        initialRole={activeRole}
-        onAuthenticated={({ role, fullName, nodeLabel }) => {
-          setActiveRole(role);
-          setCustomUserName(fullName);
-          setCustomNodeLabel(nodeLabel);
-          if (role === 'Hospital' || role === 'Admin') {
-            navigateTo('federated');
-          } else if (role === 'Doctor') {
-            navigateTo('doctors');
-          } else {
-            navigateTo('overview');
-          }
+        initialRole={preferredRole}
+        canReturnToWorkspace={Boolean(authUser)}
+        onAuthenticated={handleAuthenticated}
+        onCancelBack={() => {
+          if (authUser) setActiveSection(ROLE_DEFAULT_SECTION[authUser.role]);
         }}
-        onCancelBack={() => navigateTo('overview')}
       />
     );
   }
 
-  const meta = SECTION_META[activeSection];
+  const currentSection = ROLE_ALLOWED_SECTIONS[authUser.role].includes(activeSection)
+    ? activeSection
+    : ROLE_DEFAULT_SECTION[authUser.role];
+
+  const meta = SECTION_META[currentSection];
 
   return (
     <>
       <AppShell
-        activeSection={activeSection}
-        onNavigate={navigateTo}
-        activeRole={activeRole}
-        customUserName={customUserName}
-        customNodeLabel={customNodeLabel}
+        activeSection={currentSection}
+        onNavigate={handleNavigate}
+        user={authUser}
         pageTitle={meta.title}
         mobileTitle={meta.mobileTitle}
         pageSubtitle={meta.subtitle}
         flBadgeText={meta.badge}
-        onOpenAddMedicine={() => setShowAddMedModal(true)}
-        onOpenEmergencyModal={handleOpenSos}
-        onOpenAuthPortal={() => navigateTo('auth')}
+        onOpenAddMedicine={authUser.role === 'Patient' ? () => setShowAddMedModal(true) : undefined}
+        onOpenEmergencyModal={authUser.role === 'Patient' ? handleOpenSos : undefined}
+        onSignOut={handleSignOut}
       >
-        {activeSection === 'overview' && (
-          <OverviewDashboard
-            medications={medications}
-            nextAppointment={appointments[0] ?? INITIAL_APPOINTMENT}
-            hospitals={hospitals}
-            contacts={contacts}
-            onMarkTaken={handleMarkTaken}
-            onSnooze={handleSnooze}
-            onNavigate={navigateTo}
-          />
+        {workspaceError && (
+          <div
+            role="alert"
+            className="p-4 rounded-md bg-light-error-container text-light-on-error-container border border-light-error text-body-md"
+          >
+            {workspaceError}
+          </div>
         )}
 
-        {activeSection === 'medicines' && (
-          <MedicinesView
-            medications={medications}
-            contacts={contacts}
-            onMarkTaken={handleMarkTaken}
-            onAddMedication={handleAddMedication}
-            onUpdateMedication={handleUpdateMedication}
-            onRequestRefill={handleRequestRefill}
-          />
-        )}
+        {workspaceLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[1, 2, 3].map((k) => (
+              <div
+                key={k}
+                className="h-36 rounded-lg bg-light-surface-container-low border border-light-outline-variant animate-pulse"
+              />
+            ))}
+          </div>
+        ) : (
+          <>
+            {/* Dedicated Patient Portal Screens */}
+            {authUser.role === 'Patient' && (
+              <>
+                {currentSection === 'overview' && (
+                  <OverviewDashboard
+                    medications={medications}
+                    nextAppointment={appointments[0] ?? INITIAL_APPOINTMENT}
+                    hospitals={hospitals}
+                    contacts={contacts}
+                    onMarkTaken={handleMarkTaken}
+                    onSnooze={handleSnooze}
+                    onNavigate={handleNavigate}
+                  />
+                )}
+                {currentSection === 'medicines' && (
+                  <MedicinesView
+                    medications={medications}
+                    contacts={contacts}
+                    onMarkTaken={handleMarkTaken}
+                    onAddMedication={handleAddMedication}
+                    onUpdateMedication={handleUpdateMedication}
+                    onRequestRefill={handleRequestRefill}
+                  />
+                )}
+                {currentSection === 'doctors' && (
+                  <DoctorsView
+                    doctors={doctors}
+                    bookedAppointments={appointments}
+                    onBookAppointment={handleBookAppointment}
+                  />
+                )}
+                {currentSection === 'emergency' && (
+                  <EmergencyView
+                    hospitals={hospitals}
+                    contacts={contacts}
+                    onSendTestSms={handleSendTestSms}
+                    onAddContact={handleAddContact}
+                    onNavigate={handleNavigate}
+                  />
+                )}
+                {currentSection === 'contacts' && (
+                  <ContactsView
+                    contacts={contacts}
+                    smsLogs={smsLogs}
+                    onAddContact={handleAddContact}
+                    onToggleContactRule={handleToggleContactRule}
+                    onSendTestSms={handleSendTestSms}
+                    onRemoveContact={handleRemoveContact}
+                  />
+                )}
+              </>
+            )}
 
-        {activeSection === 'doctors' && (
-          <DoctorsView
-            doctors={INITIAL_DOCTORS}
-            bookedAppointments={appointments}
-            onBookAppointment={handleBookAppointment}
-          />
-        )}
+            {/* Dedicated Doctor Portal Screens */}
+            {authUser.role === 'Doctor' && (
+              <DoctorPortalViews
+                section={currentSection as DoctorSection}
+                appointments={appointments}
+                adrReviews={doctorAdrReviews}
+                prescriptions={medications}
+                hospitals={hospitals}
+                ambulances={ambulances}
+                onUpdateAppointmentStatus={handleDoctorUpdateAppointment}
+                onUpdateAdrDecision={handleDoctorUpdateAdr}
+                onApproveRefill={handleDoctorApproveRefill}
+                onUpdatePrescription={handleDoctorUpdateRx}
+              />
+            )}
 
-        {activeSection === 'emergency' && (
-          <EmergencyView
-            hospitals={hospitals}
-            contacts={contacts}
-            onSendTestSms={handleSendTestSms}
-            onAddContact={handleAddContact}
-            onNavigate={navigateTo}
-          />
-        )}
+            {/* Dedicated Hospital Portal Screens */}
+            {authUser.role === 'Hospital' && (
+              <HospitalPortalViews
+                section={currentSection as HospitalSection}
+                datasets={datasets}
+                wards={wards}
+                ambulances={ambulances}
+                hospitals={hospitals}
+                onUploadDataset={handleHospitalUploadDataset}
+                onAdjustWard={handleHospitalAdjustWard}
+                onUpdateAmbulance={handleHospitalUpdateAmbulance}
+              />
+            )}
 
-        {activeSection === 'federated' && (
-          <FederatedPortalView
-            datasets={datasets}
-            accounts={directoryAccounts}
-            activeRole={activeRole}
-            onUploadDataset={handleUploadDataset}
-            onToggleAccountStatus={handleToggleAccountStatus}
-          />
-        )}
-
-        {activeSection === 'contacts' && (
-          <ContactsView
-            contacts={contacts}
-            smsLogs={smsLogs}
-            onAddContact={handleAddContact}
-            onToggleContactRule={handleToggleContactRule}
-            onSendTestSms={handleSendTestSms}
-            onRemoveContact={handleRemoveContact}
-          />
+            {/* Dedicated Admin Portal Screens */}
+            {authUser.role === 'Admin' && (
+              <AdminPortalViews
+                section={currentSection as AdminSection}
+                metrics={adminMetrics}
+                accounts={directoryAccounts}
+                wards={wards}
+                auditLogs={auditLogs}
+                onUpdateAccountStatus={handleAdminUpdateAccount}
+              />
+            )}
+          </>
         )}
       </AppShell>
 
-      {/* Quick Add Medicine Modal */}
-      {showAddMedModal && (
+      {/* Patient-Only Quick Add Medicine Modal */}
+      {authUser.role === 'Patient' && showAddMedModal && (
         <div
           role="dialog"
           aria-modal="true"
@@ -541,8 +798,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Emergency SOS Modal */}
-      {showSosModal && (
+      {/* Patient-Only Emergency SOS Modal */}
+      {authUser.role === 'Patient' && showSosModal && (
         <div
           role="dialog"
           aria-modal="true"
@@ -586,7 +843,7 @@ export default function App() {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-body-sm text-light-on-surface-variant">Nearest ICU</span>
                 <span className="text-body-sm text-light-on-surface">
-                  St. Jude General (14 open · 2.4 km)
+                  St. Jude General ({hospitals[0]?.icuOpen ?? 14} open · 2.4 km)
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -597,7 +854,7 @@ export default function App() {
               </div>
             </div>
 
-            {sosSent ? (
+            {sosSent && (
               <div
                 role="status"
                 className="p-3.5 rounded-md bg-success text-on-success text-body-sm flex items-center gap-2"
@@ -609,7 +866,7 @@ export default function App() {
                   SOS alert dispatched via Fast2SMS. Ambulance Unit #4 ETA: 6 minutes.
                 </span>
               </div>
-            ) : null}
+            )}
 
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
