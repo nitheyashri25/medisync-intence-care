@@ -46,7 +46,13 @@ interface SecurityAuditEvent {
 }
 
 const VALID_ROLES: UserRole[] = ['Patient', 'Doctor', 'Hospital', 'Admin'];
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const SESSION_SECRET =
+  process.env.SESSION_SECRET ||
+  (process.env.VERCEL
+    ? (() => {
+        throw new Error('SESSION_SECRET must be configured in the Vercel environment.');
+      })()
+    : crypto.randomBytes(32).toString('hex'));
 const TOKEN_TTL_SECONDS = 60 * 60 * 2; // 2 hours
 
 // Rate limiting store: key -> { count, resetAt }
@@ -671,6 +677,7 @@ function evaluateAdrServer(candidateInput: string) {
 // Express App & Security Middleware
 // ============================================================================
 const app = express();
+export default app;
 app.disable('x-powered-by');
 app.set('trust proxy', true);
 app.use(express.json({ limit: '256kb' }));
@@ -1685,4 +1692,6 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
